@@ -1,0 +1,248 @@
+class SwitchProfile {
+  bool? status;
+  Data? data;
+  String? message;
+
+  SwitchProfile({this.status, this.data, this.message});
+
+  SwitchProfile.fromJson(Map<String, dynamic> json) {
+    status = json['status'];
+    data = json['data'] != null ? Data.fromJson(json['data']) : null;
+    message = json['message'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['status'] = status;
+    if (this.data != null) {
+      data['data'] = this.data!.toJson();
+    }
+    data['message'] = message;
+    return data;
+  }
+}
+
+class Data {
+  int? id;
+  String? name;
+  String? email;
+  dynamic referralCode;
+  dynamic emailVerifiedAt;
+  int? otp;
+  String? activeRole;
+  dynamic deletedAt;
+  String? createdAt;
+  String? updatedAt;
+  String? token;
+  int? isEventCreated;
+  int? isUserCreated;
+  int? isManagerCreated;
+  Profile? profile;
+  List<Roles>? roles;
+
+  Data(
+      {this.id,
+      this.name,
+      this.email,
+      this.referralCode,
+      this.emailVerifiedAt,
+      this.otp,
+      this.activeRole,
+      this.deletedAt,
+      this.createdAt,
+      this.updatedAt,
+      this.token,
+      this.isEventCreated,
+      this.isUserCreated,
+      this.isManagerCreated,
+      this.profile,
+      this.roles});
+
+  Data.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    name = json['name'];
+    email = json['email'];
+    referralCode = json['referral_code'];
+    emailVerifiedAt = json['email_verified_at'];
+    otp = json['otp'];
+    activeRole = json['active_role'];
+    deletedAt = json['deleted_at'];
+    createdAt = json['created_at'];
+    updatedAt = json['updated_at'];
+    token = json['token'];
+    isEventCreated = json['is_event_created'];
+    isUserCreated = json['is_user_created'];
+    isManagerCreated = json['is_manager_created'];
+    profile =
+        json['profile'] != null ? Profile.fromJson(json['profile']) : null;
+    if (json['roles'] != null) {
+      roles = <Roles>[];
+      json['roles'].forEach((v) {
+        roles!.add(Roles.fromJson(v));
+      });
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['name'] = name;
+    data['email'] = email;
+    data['referral_code'] = referralCode;
+    data['email_verified_at'] = emailVerifiedAt;
+    data['otp'] = otp;
+    data['active_role'] = activeRole;
+    data['deleted_at'] = deletedAt;
+    data['created_at'] = createdAt;
+    data['updated_at'] = updatedAt;
+    data['token'] = token;
+    data['is_event_created'] = isEventCreated;
+    data['is_user_created'] = isUserCreated;
+    data['is_manager_created'] = isManagerCreated;
+    if (profile != null) {
+      data['profile'] = profile!.toJson();
+    }
+    if (roles != null) {
+      data['roles'] = roles!.map((v) => v.toJson()).toList();
+    }
+    return data;
+  }
+}
+
+class Profile {
+  int? id;
+  String? firstName;
+  String? lastName;
+  String? birthYear;
+  String? phoneNumber;
+  dynamic companyName;
+  String? country;
+  String? selectState;
+  dynamic location;
+  String? about;
+  dynamic latitude;
+  dynamic longitude;
+  int? isInsurance;
+  int? userId;
+  String? createdAt;
+  String? updatedAt;
+
+  Profile(
+      {this.id,
+      this.firstName,
+      this.lastName,
+      this.birthYear,
+      this.phoneNumber,
+      this.companyName,
+      this.country,
+      this.selectState,
+      this.location,
+      this.about,
+      this.latitude,
+      this.longitude,
+      this.isInsurance,
+      this.userId,
+      this.createdAt,
+      this.updatedAt});
+
+  Profile.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    firstName = json['first_name'];
+    lastName = json['last_name'];
+    birthYear = json['birth_year'];
+    phoneNumber = json['phone_number'];
+    companyName = json['company_name'];
+    country = json['country'];
+    selectState = json['select_state'];
+    location = json['location'];
+    about = json['about'];
+    latitude = json['latitude'];
+    longitude = json['longitude'];
+    isInsurance = json['is_insurance'];
+    userId = json['user_id'];
+    createdAt = json['created_at'];
+    updatedAt = json['updated_at'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['first_name'] = firstName;
+    data['last_name'] = lastName;
+    data['birth_year'] = birthYear;
+    data['phone_number'] = phoneNumber;
+    data['company_name'] = companyName;
+    data['country'] = country;
+    data['select_state'] = selectState;
+    data['location'] = location;
+    data['about'] = about;
+    data['latitude'] = latitude;
+    data['longitude'] = longitude;
+    data['is_insurance'] = isInsurance;
+    data['user_id'] = userId;
+    data['created_at'] = createdAt;
+    data['updated_at'] = updatedAt;
+    return data;
+  }
+}
+
+class Roles {
+  int? id;
+  String? name;
+  String? guardName;
+  String? createdAt;
+  String? updatedAt;
+  Pivot? pivot;
+
+  Roles(
+      {this.id,
+      this.name,
+      this.guardName,
+      this.createdAt,
+      this.updatedAt,
+      this.pivot});
+
+  Roles.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    name = json['name'];
+    guardName = json['guard_name'];
+    createdAt = json['created_at'];
+    updatedAt = json['updated_at'];
+    pivot = json['pivot'] != null ? Pivot.fromJson(json['pivot']) : null;
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['name'] = name;
+    data['guard_name'] = guardName;
+    data['created_at'] = createdAt;
+    data['updated_at'] = updatedAt;
+    if (pivot != null) {
+      data['pivot'] = pivot!.toJson();
+    }
+    return data;
+  }
+}
+
+class Pivot {
+  String? modelType;
+  int? modelId;
+  int? roleId;
+
+  Pivot({this.modelType, this.modelId, this.roleId});
+
+  Pivot.fromJson(Map<String, dynamic> json) {
+    modelType = json['model_type'];
+    modelId = json['model_id'];
+    roleId = json['role_id'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['model_type'] = modelType;
+    data['model_id'] = modelId;
+    data['role_id'] = roleId;
+    return data;
+  }
+}

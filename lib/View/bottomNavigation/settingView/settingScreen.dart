@@ -1,0 +1,672 @@
+import 'package:bot_toast/bot_toast.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:groovkin/Components/Network/API.dart';
+import 'package:groovkin/Components/Network/Url.dart';
+import 'package:groovkin/Components/alertmessage.dart';
+import 'package:groovkin/Components/button.dart';
+import 'package:groovkin/Components/colors.dart';
+import 'package:groovkin/Components/textFields.dart';
+import 'package:groovkin/Components/textStyle.dart';
+import 'package:groovkin/Routes/app_pages.dart';
+import 'package:groovkin/View/authView/autController.dart';
+import 'package:groovkin/View/authView/theme_controller.dart';
+import 'package:groovkin/View/GroovkinUser/UserBottomView/mygroovkinUser/myUserGroovkinScreen.dart';
+import 'package:groovkin/Components/zipCodeShortcut.dart';
+import 'package:groovkin/Components/inviteCodeFormatter.dart';
+import 'package:groovkin/utils/invite_code.dart';
+import 'package:groovkin/main.dart';
+import 'package:intl/intl.dart';
+import 'package:groovkin/payment/stripe_connect_models.dart';
+
+class SettingScreen extends StatefulWidget {
+  const SettingScreen({super.key});
+
+  @override
+  State<SettingScreen> createState() => _SettingScreenState();
+}
+
+class _SettingScreenState extends State<SettingScreen> {
+  // RxBool switchValue = false.obs;
+  RxBool switchProfileValue = false.obs;
+  late AuthController _authController;
+
+  late ThemeController _themeController = Get.find<ThemeController>();
+  final switchRoleForm = GlobalKey<FormState>();
+
+  static const _inviteFormatter = InviteCodeInputFormatter();
+
+  @override
+  void initState() {
+    super.initState();
+    if (Get.isRegistered<AuthController>()) {
+      _authController = Get.find<AuthController>();
+    } else {
+      _authController = Get.put(AuthController());
+    }
+  }
+
+  String switchRoleText() {
+    final origin = API().sp.read("currentRole");
+    final active = API().sp.read("role");
+    if (origin == "eventOrganizer") {
+      return active == "User"
+          ? "Switch Role to Event Organizer"
+          : "Switch Role to User";
+    }
+    if (origin == "eventManager") {
+      return active == "User"
+          ? "Switch Role to Venue Manager"
+          : "Switch Role to User";
+    }
+    return "Switch Role";
+  }
+
+  bool _canUseComplimentaryRoleSwitch() {
+    final origin = API().sp.read("currentRole");
+    return origin == "eventOrganizer" || origin == "eventManager";
+  }
+
+  Future<void> _switchComplimentaryRole() async {
+    if (!_canUseComplimentaryRoleSwitch()) {
+      BotToast.showText(
+          text: "This account type cannot change to another role.");
+      return;
+    }
+    _themeController.update();
+    final origin = API().sp.read("currentRole");
+    final active = API().sp.read("role");
+    if (origin == "eventOrganizer") {
+      if (active == "eventOrganizer") {
+        _authController.changeRoles(ChangeRole.user);
+        BotToast.showText(text: "Change Role to User");
+        await _themeController.fetchUserTheme("User");
+      } else if (active == "User") {
+        _authController.changeRoles(ChangeRole.organizer);
+        BotToast.showText(text: "Change Role to Event Organizer");
+        await _themeController.fetchUserTheme("eventOrganizer");
+      }
+      return;
+    }
+    if (origin == "eventManager") {
+      if (active == "eventManager") {
+        _authController.changeRoles(ChangeRole.user);
+        BotToast.showText(text: "Change Role to User");
+        await _themeController.fetchUserTheme("User");
+      } else if (active == "User") {
+        _authController.changeRoles(ChangeRole.manager);
+        BotToast.showText(text: "Change Role to Venue Manager");
+        await _themeController.fetchUserTheme("eventManager");
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var theme = Theme.of(context);
+    return Container(
+      color: theme.scaffoldBackgroundColor,
+      child: GetBuilder<AuthController>(initState: (v) {
+        _authController.getProfile(userId: API().sp.read("userId"));
+      }, builder: (controller) {
+        return controller.getProfileLoader.value == false
+            ? const SizedBox.shrink()
+            : Scaffold(
+                appBar: PreferredSize(
+                  preferredSize: const Size.fromHeight(kToolbarHeight * 2.7),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: sp.read("role") == "User"
+                          ? const BorderRadius.only(
+                              bottomRight: Radius.circular(20),
+                              bottomLeft: Radius.circular(20),
+                            )
+                          : null,
+                      border: sp.read("role") == "eventOrganizer"
+                          ? Border(
+                              bottom: BorderSide(
+                                  width: 4.0,
+                                  color: DynamicColor.grayClr
+                                      .withValues(alpha: 0.6)),
+                            )
+                          : null,
+                      image: const DecorationImage(
+                          image: AssetImage("assets/grayClor.png"),
+                          fit: BoxFit.fill),
+                    ),
+                    child: SafeArea(
+                      child: Column(
+                        children: [
+                          Container(
+                            height: kToolbarHeight * 1.2,
+                            // padding: EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: DynamicColor.blackClr,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: DynamicColor.lightYellowClr),
+                              // image: DecorationImage(
+                              //   image: NetworkImage(Url().imageUrl+controller.userData!.data!.profilePicture!.mediaPath!),
+                              //   fit: BoxFit.contain,
+                              // )
+                            ),
+                            child: CircleAvatar(
+                              radius: 30,
+                              backgroundImage: NetworkImage(
+                                controller.userData!.data?.profilePicture !=
+                                        null
+                                    ? "${Url().imageUrl}${controller.userData?.data?.profilePicture?.mediaPath}"
+                                    : groupPlaceholder,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            controller.userData!.data?.name ?? "",
+                            style: poppinsMediumStyle(
+                              context: context,
+                              fontSize: 16,
+                              color: isDark(context)
+                                  ? theme.primaryColor
+                                  : DynamicColor.whiteClr,
+                            ),
+                          ),
+                          if (controller.userData!.data!.profile != null)
+                            Text(
+                              'Member since ${DateFormat.MMMd().format(controller.userData!.data!.profile!.createdAt!)}',
+                              style: poppinsMediumStyle(
+                                  context: context,
+                                  fontSize: 10,
+                                  color: DynamicColor.grayClr
+                                      .withValues(alpha: 0.9)),
+                            ),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: ZipCodeShortcut(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                body: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        const SizedBox(
+                          height: 10,
+                        ),
+                        customWidget(
+                            context: context,
+                            onTap: () {
+                              // Get.toNamed(Routes.profileScreen);
+                              sp.read("role") == "eventOrganizer"
+                                  ? Get.toNamed(Routes.viewProfileScreen,
+                                      arguments: {
+                                          "venueDetails": null,
+                                          "venueId": null,
+                                        })
+                                  : Get.toNamed(Routes.viewProfileScreen,
+                                      arguments: {
+                                          "eventDetails": null,
+                                          "eventId": null,
+                                        });
+                            }),
+                        // sp.read("role") =="eventOrganizer"? customWidget(context: context,
+                        //  img: "assets/venueLocation.png",
+                        //    text: "Notes for Venue page",
+                        //    onTap: (){
+                        //      Get.toNamed(Routes.venueScreen);
+                        //    }
+                        //  ):SizedBox.shrink(),
+                        // API().sp.read("role") != "User"
+                        //     ? customWidget(
+                        //         context: context,
+                        //         img: "assets/messageCenter.png",
+                        //         text: "Message Center",
+                        //         onTap: () {
+                        //           Get.toNamed(Routes.chatRoom);
+                        //         })
+                        //     : const SizedBox.shrink(),
+                        // sp.read("role") =="User"?SizedBox.shrink(): customWidget(context: context,
+                        // img: "assets/following.png",
+                        //   text: "Following",
+                        //   onTap: (){
+                        //   Get.toNamed(Routes.followingScreen);
+                        //   }
+                        // ),
+                        customWidget(
+                            context: context,
+                            img: "assets/lock.png",
+                            text: "Change Password",
+                            onTap: () {
+                              Get.toNamed(Routes.newPasswordScreen);
+                              // Get.toNamed(Routes.sendEmailForOtp);
+                            }),
+                        // Obx(
+                        //   () => customWidget(
+                        //       context: context,
+                        //       img: "assets/switchIcon.png",
+                        //       text: "Switch Profile",
+                        //       toggleCondition: true,
+                        //       switchCondition: switchProfileValue.value,
+                        //       onChanged: (v) {
+                        //         print(API().sp.read("role"));
+                        //         switchProfileValue.value = v;
+                        //         if (API().sp.read("role") == "User") {
+                        //           API().sp.write('role', 'eventOrganizer');
+                        //           Get.offAllNamed(Routes.switchProfileScreen);
+                        //         }
+                        //       }),
+                        // ),
+
+                        if (API().sp.read("role") == "eventManager")
+                          customWidget(
+                              onTap: () async {
+                                await Future.delayed(
+                                    Duration(milliseconds: 100));
+                                _themeController.toggleTheme("eventManager");
+                              },
+                              context: context,
+                              img: "assets/themeIcon.png",
+                              text: "Light & Dark Mood",
+                              toggleCondition: true,
+                              switchCondition:
+                                  _themeController.themeMode == ThemeMode.dark,
+                              onChanged: (v) async {
+                                await Future.delayed(
+                                    Duration(milliseconds: 100));
+                                _themeController.toggleTheme("eventManager");
+                              }),
+
+                        if (_canUseComplimentaryRoleSwitch())
+                          customWidget(
+                              context: context,
+                              img: "assets/switchIcon.png",
+                              text: controller.switchProfileLoading == true
+                                  ? "Switching"
+                                  : switchRoleText(),
+                              onTap: () async {
+                                await _switchComplimentaryRole();
+                              }),
+
+                        API().sp.read("role") == "eventOrganizer"
+                            ? customWidget(
+                                context: context,
+                                img: "assets/groovkinInvite.png",
+                                text: "Groovkin Invites",
+                                onTap: () {
+                                  Get.toNamed(Routes.groovkinInviteScreen);
+                                })
+                            : const SizedBox.shrink(),
+
+                        API().sp.read("role") == "User"
+                            ? customWidget(
+                                context: context,
+                                img: "assets/groovkin.png",
+                                text: "My Groovkin",
+                                onTap: () {
+                                  Get.to(() => const MyUsergroovkinscreen(
+                                        showBack: true,
+                                      ));
+                                })
+                            : const SizedBox.shrink(),
+
+                        API().sp.read("role") == "User"
+                            ? customWidget(
+                                context: context,
+                                img: "assets/groovkinInvitePic.png",
+                                text: "Groovkin Invite",
+                                onTap: () {
+                                  Get.toNamed(Routes.groovkinInviteScreen);
+                                })
+                            : const SizedBox.shrink(),
+
+                        API().sp.read("role") == "eventOrganizer"
+                            ? customWidget(
+                                context: context,
+                                img: "assets/groovkinInvite.png",
+                                text: "My Tag Collection",
+                                iconText: true,
+                                onTap: () {
+                                  Get.toNamed(Routes.myTagCollection);
+                                })
+                            : const SizedBox.shrink(),
+
+                        API().sp.read("role") == "eventOrganizer"
+                            ? customWidget(
+                                context: context,
+                                text: "Subscription",
+                                iconShow: false,
+                                onTap: () {
+                                  Get.toNamed(Routes.subscriptionScreen,
+                                      arguments: {"isFromSettingScreen": true});
+                                })
+                            : const SizedBox(),
+
+                        (sp.read("role") == "eventOrganizer" ||
+                                sp.read("role") == "eventManager")
+                            ? customWidget(
+                                context: context,
+                                img: "assets/paymentMethods.png",
+                                text: sp.read("role") == "eventOrganizer"
+                                    ? "Earnings & Payouts"
+                                    : "Payments & Refunds",
+                                iconShow: true,
+                                onTap: () {
+                                  Get.toNamed(Routes.walletHomeScreen);
+                                })
+                            : const SizedBox.shrink(),
+
+                        (sp.read("role") == "eventOrganizer" ||
+                                sp.read("role") == "eventManager")
+                            ? customWidget(
+                                context: context,
+                                img: "assets/paymentMethods.png",
+                                text: StripeConnectCopy.settingsMenuLabel(
+                                  StripeConnectCopy.roleFromStorage(
+                                    sp.read("role")?.toString(),
+                                  ),
+                                ),
+                                iconShow: true,
+                                onTap: () {
+                                  Get.toNamed(Routes.connectOnboardingScreen);
+                                })
+                            : const SizedBox.shrink(),
+
+                        sp.read("role") == "eventManager"
+                            ? customWidget(
+                                context: context,
+                                img: "assets/paymentMethods.png",
+                                text: "Payment Methods",
+                                iconShow: true,
+                                onTap: () {
+                                  Get.toNamed(
+                                      Routes.securePaymentMethodsScreen);
+                                })
+                            : const SizedBox.shrink(),
+
+                        SizedBox(
+                          height: API().sp.read("role") == "eventOrganizer"
+                              ? 30
+                              : 90,
+                        ),
+
+                        GestureDetector(
+                          onTap: () {
+                            customAlertt(
+                                context: context,
+                                alignment: Alignment.topLeft,
+                                title: 'Logout',
+                                text: 'Are you sure you want to logout?',
+                                cancelAlert: 'No',
+                                btnSuccess: 'Yes',
+                                onTap: () async {
+                                  await controller.logoutFromSettings();
+                                });
+                          },
+                          child: Container(
+                              height: 48,
+                              width: Get.width,
+                              decoration: BoxDecoration(
+                                image: const DecorationImage(
+                                    image: AssetImage("assets/buttonBg.png"),
+                                    fit: BoxFit.fill),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  ImageIcon(
+                                    const AssetImage("assets/logoutIcon.png"),
+                                    color: Theme.of(context).primaryColor,
+                                  ),
+                                  Text(
+                                    "Logout",
+                                    style: poppinsMediumStyle(
+                                      context: context,
+                                      color: Theme.of(context).primaryColor,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ],
+                              )),
+                        ),
+
+                        const SizedBox(
+                          height: 10,
+                        ),
+
+                        GestureDetector(
+                          onTap: () {
+                            customAlertt(
+                                context: context,
+                                alignment: Alignment.topLeft,
+                                title: 'Delete Account',
+                                text: 'Are you sure you want to Delete?',
+                                cancelAlert: 'No',
+                                btnSuccess: 'Yes',
+                                onTap: () {
+                                  Get.back();
+                                  controller.deleteAccount();
+                                });
+                          },
+                          child: Container(
+                              height: 48,
+                              width: Get.width,
+                              decoration: BoxDecoration(
+                                image: const DecorationImage(
+                                  image: AssetImage("assets/buttonBg.png"),
+                                  fit: BoxFit.fill,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.delete,
+                                    color: Colors.red,
+                                  ),
+                                  Text(
+                                    "Delete Account",
+                                    style: poppinsMediumStyle(
+                                      context: context,
+                                      color: Colors.red,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  )
+                                ],
+                              )),
+                        ),
+
+                        const SizedBox(
+                          height: kToolbarHeight * 1.2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+      }),
+    );
+  }
+
+  Widget customWidget(
+      {img,
+      context,
+      text,
+      bool iconText = false,
+      GestureTapCallback? onTap,
+      bool toggleCondition = false,
+      switchCondition,
+      ValueChanged<bool>? onChanged,
+      bool? showIconWIdget,
+      Widget? iconWidget,
+      bool iconShow = false}) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                (showIconWIdget == true && iconWidget != null)
+                    ? iconWidget
+                    : iconText == false
+                        ? Image(
+                            image: AssetImage(img ?? "assets/profileIcon.png"),
+                          )
+                        : Text(
+                            "#",
+                            style: poppinsMediumStyle(
+                              fontSize: 18,
+                              context: context,
+                              color: DynamicColor.lightYellowClr
+                                  .withValues(alpha: 0.8),
+                            ),
+                          ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 14.0, top: 4),
+                  child: Text(
+                    text ?? "Profile",
+                    style: poppinsMediumStyle(
+                      fontSize: 16,
+                      context: context,
+                      color: DynamicColor.grayClr.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                toggleCondition == false
+                    ? iconShow == true
+                        ? const SizedBox.shrink()
+                        : Icon(
+                            Icons.arrow_forward_ios,
+                            color: DynamicColor.grayClr.withValues(alpha: 0.7),
+                          )
+                    : Transform.scale(
+                        scale: 1.0,
+                        child: SizedBox(
+                          height: 10,
+                          child: CupertinoSwitch(
+                            inactiveThumbColor: DynamicColor.yellowClr,
+                            inactiveTrackColor: theme.primaryColor,
+                            activeTrackColor: DynamicColor.yellowClr,
+                            value: switchCondition,
+                            onChanged: onChanged,
+                          ),
+                        ),
+                      )
+              ],
+            ),
+            const SizedBox(
+              height: 4,
+            ),
+            Divider(
+              color: DynamicColor.grayClr.withValues(alpha: 0.7),
+              thickness: 1.2,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget roleSwitchSheet(AuthController controller, BuildContext sheetCtx) {
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(sheetCtx).viewInsets.bottom,
+      ),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Form(
+              key: switchRoleForm,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    height: 15,
+                  ),
+                  Text(
+                    "Enter Invite Code",
+                    style: poppinsMediumStyle(
+                      fontSize: 16,
+                      context: context,
+                      color: DynamicColor.grayClr.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  const SizedBox(
+                    height: 15,
+                  ),
+                  CustomTextFields(
+                    labelText: "Invite Code",
+                    hintText: kInviteCodeHint,
+                    controller: controller.inviteCodeController,
+                    validationError: "Invite code",
+                    isOptional: false,
+                    isInviteCode: true,
+                    keyBoardType: false,
+                    inputFormatter: const [_inviteFormatter],
+                  ),
+                  const SizedBox(
+                    height: 15,
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      CustomButton(
+                        borderClr: Colors.transparent,
+                        backgroundClr: false,
+                        color1: DynamicColor.redClr,
+                        color2: DynamicColor.redClr,
+                        widths: Get.width / 2.5,
+                        heights: 50,
+                        fontSized: 12,
+                        onTap: () {
+                          Get.back();
+                        },
+                        text: "Cancel",
+                      ),
+                      CustomButton(
+                        borderClr: Colors.transparent,
+                        backgroundClr: false,
+                        color1: DynamicColor.greenClr,
+                        color2: DynamicColor.greenClr,
+                        widths: Get.width / 2.5,
+                        heights: 50,
+                        fontSized: 12,
+                        onTap: () async {
+                          if (switchRoleForm.currentState!.validate()) {
+                            Get.back();
+                            await _switchComplimentaryRole();
+                          }
+                        },
+                        text: "Submit",
+                      ),
+                    ],
+                  ),
+                  const SizedBox(
+                    height: 15,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
